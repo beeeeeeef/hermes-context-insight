@@ -322,6 +322,24 @@ const breakdown = {
   assert.equal(gap.categoryTotal, 106000, 'the estimate is kept as its own figure')
 
 
+  // Param contracts: each RPC must receive exactly the keys its own generated
+  // contract declares. session.stats declares {session_id} only - passing
+  // `profile` works today only because the handler whitelist is wider.
+  const seen = {}
+  await sandbox.loadSessionModel({
+    request: async (method, params) => {
+      seen[method] = params
+      if (method === 'session.context_breakdown') return { context_used: 1, context_max: 10, categories: [] }
+      if (method === 'session.active_list') return { sessions: [] }
+      if (method === 'session.stats') return { input_tokens: 1, output_tokens: 1, cache_read_tokens: 0, cache_write_tokens: 0 }
+      throw new Error(method)
+    },
+    sessionId: 'runtime-1', profile: 'tech', usage: { total: 2 }, now: Date.now()
+  })
+  assert.deepEqual(Object.keys(seen['session.stats']), ['session_id'], 'session.stats declares session_id only')
+  assert.deepEqual(Object.keys(seen['session.context_breakdown']).sort(), ['profile', 'session_id'], 'breakdown declares both')
+  assert.deepEqual(Object.keys(seen['session.active_list']), ['profile'], 'active_list takes a profile')
+
   // The persisted row is read on every refresh: it survives agent rebuilds while
   // the live counters do not, so the card can show both scopes.
   const withRow = await sandbox.loadSessionModel({

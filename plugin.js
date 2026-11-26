@@ -519,13 +519,16 @@ async function loadSessionModel({ request, sessionId, storedSessionId, profile, 
   }
   if (!sessionId) return result
 
-  const params = { session_id: sessionId, profile }
+  // Each call sends exactly the params its own contract declares. session.stats
+  // declares `{session_id}` only, so it must not carry `profile`: the handler's
+  // whitelist happens to accept that key today, but the generated contract does
+  // not, and a stricter server would refuse the whole read.
   const [breakdownResult, activeResult, statsResult] = await Promise.all([
-    request('session.context_breakdown', params).then(value => ({ ok: true, value }), () => ({ ok: false })),
+    request('session.context_breakdown', { session_id: sessionId, profile }).then(value => ({ ok: true, value }), () => ({ ok: false })),
     request('session.active_list', { profile }).then(value => ({ ok: true, value }), () => ({ ok: false })),
     // session.stats is the only read that exposes the cache counters as absolute
     // numbers; focusedUsage reduces them to a percentage.
-    request('session.stats', params).then(value => ({ ok: true, value }), () => ({ ok: false }))
+    request('session.stats', { session_id: sessionId }).then(value => ({ ok: true, value }), () => ({ ok: false }))
   ])
 
   // Cumulative split. Every part comes from one source so the legend cannot
@@ -938,11 +941,16 @@ export default {
   name: 'Context Insight',
   defaultEnabled: true,
   register(ctx) {
+    // Older desktops lack parts of this surface. The pane is the product; a
+    // missing optional API must degrade to a stale-until-refreshed panel rather
+    // than throw out of register(), which would hide the pane entirely.
     ctx.i18n?.register?.(MESSAGES)
-    ctx.onEvent('message.complete', event => {
-      if (event?.session_id !== host.state.focusedSessionId.get()) return
-      $tick.set($tick.get() + 1)
-    })
+    if (typeof ctx.onEvent === 'function') {
+      ctx.onEvent('message.complete', event => {
+        if (event?.session_id !== host.state.focusedSessionId.get()) return
+        $tick.set($tick.get() + 1)
+      })
+    }
     ctx.register({
       id: 'panel',
       area: 'panes',
