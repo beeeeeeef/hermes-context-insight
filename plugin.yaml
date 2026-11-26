@@ -1,0 +1,16 @@
+manifest_version: 2
+name: hermes-context-insight
+version: 0.1.0
+description: "Read-only Desktop pane for the focused chat: session token total with an input/output split, cache hit rate and cache counters, measured context-window occupancy with per-category estimates, and timing. No agent half, no backend, no network."
+author: beeeeeef
+license: MIT
+requires_hermes: ">=0.21.6"
+provides_tools: []
+provides_hooks: []
+python_dependencies: []
+requires_env: []
+tags:
+  - desktop
+  - context
+  - tokens
+  - observability

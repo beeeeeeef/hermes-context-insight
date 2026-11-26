@@ -5,7 +5,7 @@
 A read-only Hermes Desktop plugin that shows the current chat's context usage.
 
 The panel follows the Hermes interface language: English and Simplified Chinese
-bundles ship in `plugin.js` and resolve against `display.language`.
+bundles ship in `desktop/plugin.js` and resolve against `display.language`.
 
 ## What it shows
 
@@ -76,7 +76,7 @@ load so the pane is re-adopted next to the other right-hand panes.
 
 ## Tests
 
-The plugin has no build step. The mock test loads `plugin.js` in a Node VM with a fake Hermes SDK:
+The plugin has no build step. The mock test loads `desktop/plugin.js` in a Node VM with a fake Hermes SDK:
 
 ```sh
 node test/plugin.test.cjs
@@ -84,7 +84,7 @@ node test/plugin.test.cjs
 
 ## Install (local, before catalog publication)
 
-Copy `plugin.js` to:
+Copy `desktop/plugin.js` to:
 
 ```
 <HERMES_HOME>/desktop-plugins/hermes-context-insight/plugin.js

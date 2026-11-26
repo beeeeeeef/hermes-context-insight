@@ -4,7 +4,7 @@
 
 只读的 Hermes Desktop 插件，显示当前对话的上下文占用情况。
 
-面板跟随 Hermes 的界面语言：英文与简体中文语言包内置于 `plugin.js`，按 `display.language` 解析。
+面板跟随 Hermes 的界面语言：英文与简体中文语言包内置于 `desktop/plugin.js`，按 `display.language` 解析。
 
 ## 显示内容
 
@@ -50,7 +50,7 @@
 
 ## 测试
 
-插件没有构建步骤。测试用 Node VM 加一个假的 Hermes SDK 加载 `plugin.js`：
+插件没有构建步骤。测试用 Node VM 加一个假的 Hermes SDK 加载 `desktop/plugin.js`：
 
 ```sh
 node test/plugin.test.cjs
@@ -58,7 +58,7 @@ node test/plugin.test.cjs
 
 ## 安装（目录发布前，本地安装）
 
-把 `plugin.js` 复制到：
+把 `desktop/plugin.js` 复制到：
 
 ```
 <HERMES_HOME>/desktop-plugins/hermes-context-insight/plugin.js
