@@ -10,7 +10,7 @@ function atom(value) {
   return { value, get() { return this.value }, set(next) { this.value = next } }
 }
 
-function load(requests) {
+function load(requests, options = {}) {
   const calls = []
   const created = []
   const ctx = {
@@ -68,6 +68,13 @@ function load(requests) {
     .replace('export default {', 'globalThis.plugin = {')
   vm.createContext(sandbox)
   vm.runInContext(executable, sandbox, { filename: pluginPath })
+
+  // Simulate an older desktop: an API that version never shipped is absent, not
+  // a throwing stub. The plugin must survive register() without it.
+  for (const name of options.without ?? []) {
+    if (name.startsWith('host.')) delete ctx.host[name.slice(5)]
+    else delete ctx[name]
+  }
   return { ctx, calls, created, sandbox, plugin: sandbox.plugin }
 }
 
@@ -360,6 +367,30 @@ const breakdown = {
   assert.equal(history.total, 505459, 'persisted total is surfaced')
   assert.equal(sandbox.historicalTotal(withRow, 505459), null, 'hidden when this run already covers it')
   assert.equal(sandbox.historicalTotal({ persistedInput: null }, 1), null, 'absent row hides the line')
+
+  // Compatibility floor. Older desktops lack some of the optional surface; the
+  // pane is the product, so a missing API must degrade rather than throw out of
+  // register() (which hides the pane entirely) or break the render.
+  for (const missing of [['onEvent'], ['storage'], ['i18n'], ['undismissPane'], ['listPersistedSessions']]) {
+    const label = missing[0].startsWith('host') ? missing[0] : missing[0]
+    const legacy = load({
+      'session.active_list': async () => ({ sessions: [{ id: 'runtime-1', started_at: STARTED_AT }] }),
+      'session.context_breakdown': async () => breakdown
+    }, { without: missing })
+    assert.doesNotThrow(() => legacy.plugin.register(legacy.ctx), `register must survive a desktop without ${label}`)
+    assert.equal(legacy.created.length, 1, `the pane still registers without ${label}`)
+    const tree = legacy.sandbox.ContextPanel()
+    assert.ok(tree && tree.props, `the panel still renders without ${label}`)
+  }
+
+  // And every optional surface at once, which is the worst-case old desktop.
+  const bare = load({
+    'session.active_list': async () => ({ sessions: [] }),
+    'session.context_breakdown': async () => breakdown
+  }, { without: ['onEvent', 'storage', 'i18n', 'undismissPane', 'listPersistedSessions'] })
+  assert.doesNotThrow(() => bare.plugin.register(bare.ctx), 'register survives a minimal SDK')
+  assert.equal(bare.created.length, 1)
+  assert.ok(bare.sandbox.ContextPanel(), 'the panel renders on a minimal SDK')
 
   // Window length is a model property: when the breakdown reports 0 (no agent
   // built yet) the usage snapshot may still know it, and that is legitimate.
