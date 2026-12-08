@@ -18,10 +18,7 @@ Three cards, in the order the numbers matter:
    arcs add up to. Beside it sit the rows those arcs are made of, all from
    `session.stats`: cache hit rate, uncached input, cache read, output, and cache
    write when the provider reports a non-zero one. Every number on this card comes
-   from that one RPC, so the arcs and the rows always reconcile — a row is shown
-   exactly when an arc contains it. A cache-write row therefore stays hidden on
-   providers that do not bill cache creation (DeepSeek, for one, reports cache
-   hits only).
+   from that one RPC.
    A second line shows the persisted session row (`input_tokens + output_tokens`)
    when it covers more than this run does, so a rebuilt agent cannot look like the
    session shrank. That row has no cache fields, so it can never supply the split.
@@ -72,13 +69,6 @@ It does **not** write files, make external network requests, or access a databas
 - Without a window size the occupancy bar is withheld entirely: any fill would
   claim an occupancy nobody measured. The window is taken from the breakdown, and
   from `focusedUsage.context_max` when the breakdown has not been computed yet.
-
-## Troubleshooting
-
-**The plugin shows as loaded but no `Context` tab appears.** That is a stale pane
-dismissal persisted by Hermes, not a load failure: collapse and re-open the right
-sidebar (`Ctrl+J`), or reset the layout. This plugin clears such a record once on
-load so the pane is re-adopted next to the other right-hand panes.
 
 ## Tests
 
