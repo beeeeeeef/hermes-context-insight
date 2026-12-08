@@ -397,6 +397,14 @@ const breakdown = {
   })
   assert.equal(noWrite.cacheWrite, 0, 'zero stays zero so the row can be withheld')
 
+  // An empty window (no measured occupancy, no capacity) collapses to one
+  // sentence instead of `0 / —` beside an empty ring.
+  assert.equal(sandbox.windowNotBuilt({ contextUsed: 0, contextMax: null }), true)
+  assert.equal(sandbox.windowNotBuilt({ contextUsed: null, contextMax: null }), true)
+  assert.equal(sandbox.windowNotBuilt({ contextUsed: null, contextMax: 1000000 }), false, 'a known capacity still draws the card')
+  assert.equal(sandbox.windowNotBuilt({ contextUsed: 42000, contextMax: null }), false, 'measured usage still draws the card')
+  assert.equal(sandbox.windowNotBuilt(null), false, 'no model means the loading state, not this one')
+
   // Compatibility floor. Older desktops lack some of the optional surface; the
   // pane is the product, so a missing API must degrade rather than throw out of
   // register() (which hides the pane entirely) or break the render.

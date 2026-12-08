@@ -676,6 +676,18 @@ function withLiveOccupancy(model, usage) {
   }
 }
 
+/**
+ * True when the window has neither a measured occupancy nor a capacity to
+ * divide by — the state right after a restart, before the first turn rebuilds
+ * the context. The card then says so once instead of printing `0 / —` beside
+ * an empty ring.
+ */
+function windowNotBuilt(model) {
+  if (model === null) return false
+  const used = finiteNumber(model.contextUsed)
+  return !(used > 0) && finiteNumber(model.contextMax) === null
+}
+
 function ContextPanel() {
   const t = usePluginI18n(ID)
   const usage = useValue(host.state.focusedUsage)
@@ -745,6 +757,7 @@ function ContextPanel() {
     ? cumulative.cacheHitPct
     : (shown !== null && shown.cacheHitPct !== null ? Math.round(shown.cacheHitPct * 10) / 10 : null)
   const bars = compositionBars(shown, t)
+  const notBuilt = windowNotBuilt(shown)
   const updatedSeconds = snapshot.at > 0 ? Math.max(0, Math.round((now - snapshot.at) / 1000)) : null
   const cumulativeHint = cumulative.kind === 'empty'
     ? t('awaitingUsage')
@@ -825,65 +838,71 @@ function ContextPanel() {
         key: 'p2',
         title: t('windowTitle'),
         subtitle: shown !== null && shown.contextMax !== null ? t('capacity', formatTokens(shown.contextMax)) : null,
-        children: jsxs('div', {
-          className: 'flex flex-col gap-2',
-          children: [
-            jsxs('div', {
-              key: 'top',
-              className: 'flex items-center justify-between gap-3',
-              children: [
-                jsxs('div', {
-                  key: 'figures',
-                  className: 'flex min-w-0 flex-col gap-0.5',
-                  children: [
-                    jsx('span', { key: 'lbl', className: 'text-[0.6875rem] text-(--ui-text-tertiary)', children: t('tokensUsed') }),
-                    jsx('span', {
-                      key: 'val',
-                      className: 'text-[1.5rem] leading-tight font-semibold tabular-nums',
-                      children: shown === null || shown.contextUsed === null
-                        ? '—'
-                        : `${formatTokens(shown.contextUsed)} / ${shown.contextMax === null ? '—' : formatTokens(shown.contextMax)}`
-                    }),
-                    shown !== null && typeof shown.freeTokens === 'number'
-                      ? jsx('span', {
-                          key: 'free',
-                          className: 'text-[0.75rem] text-(--ui-text-tertiary)',
-                          title: shown.contextMax === null ? undefined : t('freeHint', formatCount(shown.freeTokens), formatCount(shown.contextMax)),
-                          children: `${formatTokens(shown.freeTokens)} ${t('free')}`
-                        })
-                      : null
-                  ]
-                }),
-                jsx(OccupancyRing, {
-                  key: 'ring',
-                  percent: shown === null ? null : shown.windowPercent,
-                  label: `${t('ofWindow')} ${shown === null || shown.windowPercent === null ? '—' : `${shown.windowPercent}%`}`
-                })
-              ]
-            }),
-            shown !== null && shown.categories.length > 0 && bars !== null && bars.windowBar
-              ? jsx('div', { key: 'wbar', children: bars.windowBar })
-              : null,
-            shown !== null && shown.categories.length > 0 && (bars === null || bars.windowBar === null)
-              ? jsx('div', { key: 'track', className: 'h-2.5 w-full rounded-full bg-(--ui-stroke-secondary)' })
-              : null,
-            shown !== null && shown.categories.length > 0
-              ? jsx('div', {
-                  key: 'legend',
-                  className: 'grid grid-cols-2 gap-x-3 gap-y-1.5',
-                  children: shown.categories.map((item, index) => jsx('div', legendRow(item, index, t), item.id))
-                })
-              : null,
-            shown === null
-              ? jsx('div', { key: 'state', className: 'text-[0.75rem] text-(--ui-text-secondary)', children: snapshot.loading ? t('reading') : t('contextUnavailable') })
-              : null,
-            shown !== null && shown.breakdownAvailable === false
-              ? jsx('div', { key: 'state', className: 'text-[0.75rem] text-(--ui-text-secondary)', title: shown.breakdownError, children: t('breakdownUnavailable') })
-              : null,
-            shown !== null && shown.breakdownAvailable !== false && shown.categories.length === 0
-              ? jsx('div', { key: 'state', className: 'text-[0.75rem] text-(--ui-text-secondary)', children: t('notBuilt') })
-              : null
-          ]
+        children: notBuilt
+          ? jsx('div', {
+              key: 'state',
+              className: 'text-[0.75rem] text-(--ui-text-secondary)',
+              children: t('notBuilt')
+            })
+          : jsxs('div', {
+            className: 'flex flex-col gap-2',
+            children: [
+              jsxs('div', {
+                key: 'top',
+                className: 'flex items-center justify-between gap-3',
+                children: [
+                  jsxs('div', {
+                    key: 'figures',
+                    className: 'flex min-w-0 flex-col gap-0.5',
+                    children: [
+                      jsx('span', { key: 'lbl', className: 'text-[0.6875rem] text-(--ui-text-tertiary)', children: t('tokensUsed') }),
+                      jsx('span', {
+                        key: 'val',
+                        className: 'text-[1.5rem] leading-tight font-semibold tabular-nums',
+                        children: shown === null || shown.contextUsed === null
+                          ? '—'
+                          : `${formatTokens(shown.contextUsed)} / ${shown.contextMax === null ? '—' : formatTokens(shown.contextMax)}`
+                      }),
+                      shown !== null && typeof shown.freeTokens === 'number'
+                        ? jsx('span', {
+                            key: 'free',
+                            className: 'text-[0.75rem] text-(--ui-text-tertiary)',
+                            title: shown.contextMax === null ? undefined : t('freeHint', formatCount(shown.freeTokens), formatCount(shown.contextMax)),
+                            children: `${formatTokens(shown.freeTokens)} ${t('free')}`
+                          })
+                        : null
+                    ]
+                  }),
+                  jsx(OccupancyRing, {
+                    key: 'ring',
+                    percent: shown === null ? null : shown.windowPercent,
+                    label: `${t('ofWindow')} ${shown === null || shown.windowPercent === null ? '—' : `${shown.windowPercent}%`}`
+                  })
+                ]
+              }),
+              shown !== null && shown.categories.length > 0 && bars !== null && bars.windowBar
+                ? jsx('div', { key: 'wbar', children: bars.windowBar })
+                : null,
+              shown !== null && shown.categories.length > 0 && (bars === null || bars.windowBar === null)
+                ? jsx('div', { key: 'track', className: 'h-2.5 w-full rounded-full bg-(--ui-stroke-secondary)' })
+                : null,
+              shown !== null && shown.categories.length > 0
+                ? jsx('div', {
+                    key: 'legend',
+                    className: 'grid grid-cols-2 gap-x-3 gap-y-1.5',
+                    children: shown.categories.map((item, index) => jsx('div', legendRow(item, index, t), item.id))
+                  })
+                : null,
+              shown === null
+                ? jsx('div', { key: 'state', className: 'text-[0.75rem] text-(--ui-text-secondary)', children: snapshot.loading ? t('reading') : t('contextUnavailable') })
+                : null,
+              shown !== null && shown.breakdownAvailable === false
+                ? jsx('div', { key: 'state', className: 'text-[0.75rem] text-(--ui-text-secondary)', title: shown.breakdownError, children: t('breakdownUnavailable') })
+                : null,
+              shown !== null && shown.breakdownAvailable !== false && shown.categories.length === 0
+                ? jsx('div', { key: 'state', className: 'text-[0.75rem] text-(--ui-text-secondary)', children: t('notBuilt') })
+                : null
+            ]
         })
       }),
       jsx(Section, {
