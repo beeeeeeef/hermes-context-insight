@@ -30,15 +30,11 @@ const MESSAGES = {
     ofWindow: 'of window',
     free: 'free',
     barWindowAria: 'Estimated share of the context window',
-    barNoWindow: 'Window size unavailable, so no occupancy bar is drawn — the list below is composition only.',
     stateEstimated: 'estimated',
     reading: 'Reading context…',
     contextUnavailable: 'Context unavailable.',
     breakdownUnavailable: 'Context breakdown unavailable.',
     notBuilt: 'Context not built yet — send a message first.',
-    classified: 'Classified estimate',
-    coverage: pct => `≈${pct}% of window`,
-    occupancyUnavailable: 'occupancy unavailable',
     refresh: 'Refresh',
     refreshing: 'Refreshing…',
     awaitingUsage: 'Awaiting live usage',
@@ -49,7 +45,7 @@ const MESSAGES = {
     notReadYet: 'Not read yet',
     session: id => `Session ${id}`,
     cumulativeTitle: 'Session total',
-    historyLine: (total, input, output) => `Session total ≈ ${total} (input ${input} + output ${output}, including usage before this run) with no cache split`,
+    historyLine: (total, input, output) => `Session total ≈ ${total} (input ${input} + output ${output})`,
     runScopeNote: 'Counted since this run started. Hermes rebuilds the agent on restart or after a context compression, and these counters restart with it.',
     totalTokens: 'Total tokens',
     uncachedInput: 'Uncached input',
@@ -72,7 +68,6 @@ const MESSAGES = {
     catSkills: 'Skills index',
     catRules: 'Rules',
     catMcp: 'MCP tools',
-    estimateNote: 'Category figures are estimates.',
     noSession: 'No active session',
     openChat: 'Open a chat to see its context.'
   },
@@ -85,15 +80,11 @@ const MESSAGES = {
     ofWindow: '占窗口',
     free: '剩余',
     barWindowAria: '窗口占用比例的估算',
-    barNoWindow: '窗口容量未知，因此不绘制占用彩条；下方仅为构成明细。',
     stateEstimated: '估算',
     reading: '正在读取上下文…',
     contextUnavailable: '上下文不可用。',
     breakdownUnavailable: '上下文分类暂不可用。',
     notBuilt: '上下文尚未构建 —— 先发一条消息试试。',
-    classified: '分类合计约',
-    coverage: pct => `约占窗口 ${pct}%`,
-    occupancyUnavailable: '占用未知',
     refresh: '刷新',
     refreshing: '刷新中…',
     awaitingUsage: '等待实时用量',
@@ -104,7 +95,7 @@ const MESSAGES = {
     notReadYet: '尚未读取',
     session: id => `会话 ${id}`,
     cumulativeTitle: '会话累计',
-    historyLine: (total, input, output) => `本会话累计 ≈ ${total}（输入 ${input} + 输出 ${output}，含本次运行之前的用量）无缓存拆分`,
+    historyLine: (total, input, output) => `本会话累计 ≈ ${total}（输入 ${input} + 输出 ${output}）`,
     runScopeNote: '自本次运行起累计。Hermes 在重启或压缩上下文后会重建 agent，这些计数也随之从零开始。',
     totalTokens: '累计 token',
     uncachedInput: '未缓存输入',
@@ -127,7 +118,6 @@ const MESSAGES = {
     catSkills: '技能索引',
     catRules: '规则',
     catMcp: 'MCP 工具',
-    estimateNote: '分类数值为估算。',
     noSession: '没有活跃会话',
     openChat: '打开一个对话后即可查看上下文。'
   }
@@ -876,22 +866,6 @@ function ContextPanel() {
               : null,
             shown !== null && shown.categories.length > 0 && (bars === null || bars.windowBar === null)
               ? jsx('div', { key: 'track', className: 'h-2.5 w-full rounded-full bg-(--ui-stroke-secondary)' })
-              : null,
-            shown !== null && shown.categories.length > 0 && (bars === null || bars.windowBar === null)
-              ? jsx('div', {
-                  key: 'barnote',
-                  className: 'text-[0.6875rem] text-(--ui-text-tertiary)',
-                  children: t('barNoWindow')
-                })
-              : null,
-            shown !== null && shown.categories.length > 0
-              ? jsx('div', {
-                  key: 'classified',
-                  className: 'text-[0.75rem] text-(--ui-text-secondary)',
-                  children: shown.contextUsed === null || shown.contextMax === null
-                    ? `${t('classified')} ${formatTokens(shown.categoryTotal)} · ${t('occupancyUnavailable')} · ${t('estimateNote')}`
-                    : `${t('classified')} ${formatTokens(shown.categoryTotal)} · ${t('coverage', Math.round((shown.categoryTotal / shown.contextMax) * 1000) / 10)} · ${t('estimateNote')}`
-                })
               : null,
             shown !== null && shown.categories.length > 0
               ? jsx('div', {

@@ -35,9 +35,9 @@ expensive call in every refresh.
 
 `context_breakdown` reports each category as an estimate derived from text length,
 while `context_used` is the provider's measured figure. The estimate can come out
-higher or lower, so the panel states both and prints the gap (for example
-"estimate runs 8.7K above the measured usage"). Neither number is adjusted to
-match the other.
+higher or lower, so the two figures are shown side by side and neither is adjusted
+to match the other. When the two disagree, the measurement wins the occupancy bar
+and the categories stay visible underneath it.
 
 ## Data and privacy
 
