@@ -4,6 +4,8 @@
 
 只读的 Hermes Desktop 插件，显示当前对话的上下文占用情况。
 
+![上下文洞察面板](screenshots/panel-light.png)
+
 面板跟随 Hermes 的界面语言：英文与简体中文语言包内置于 `desktop/plugin.js`，按 `display.language` 解析。
 
 ## 显示内容

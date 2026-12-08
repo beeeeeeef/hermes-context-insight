@@ -4,6 +4,8 @@
 
 A read-only Hermes Desktop plugin that shows the current chat's context usage.
 
+![The Context Insight panel](screenshots/panel-light.png)
+
 The panel follows the Hermes interface language: English and Simplified Chinese
 bundles ship in `desktop/plugin.js` and resolve against `display.language`.
 
