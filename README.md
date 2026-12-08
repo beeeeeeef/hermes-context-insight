@@ -60,7 +60,7 @@ It does **not** write files, make external network requests, or access a databas
   numbers (`cache_read_tokens`, `cache_write_tokens`); `focusedUsage` reduces them
   to a percentage. Without stats (before the first turn builds an agent) the card
   falls back to `usage.input` / `usage.output` and shows no cache row.
-- `context_breakdown.context_used` and `focusedUsage.context_used` are different measurements. This plugin deliberately uses the former for the window figure and never combines the two.
+- The window figure follows `focusedUsage.context_used` while a turn is running, because that atom ticks and the breakdown only answers when polled. Once the live value is gone the figure falls back to `context_breakdown.context_used`. Both are reported used-token counts; the plugin never adds the two together, and the category bars always come from the breakdown.
 - A session absent from `active_list`, or without `started_at`, shows elapsed time as unavailable rather than inventing a start.
 - Before the agent has built its context, the breakdown may return no categories; the panel says so instead of drawing zeros.
 - Without a window size the occupancy bar is withheld entirely: any fill would

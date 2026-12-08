@@ -54,6 +54,7 @@ const MESSAGES = {
     totalTokens: 'Total tokens',
     uncachedInput: 'Uncached input',
     cacheReadLabel: 'Cache read',
+    cacheWriteLabel: 'Cache write',
     outputLabel: 'Output',
     elapsedTitle: 'Timing',
     totalElapsed: 'Elapsed',
@@ -108,6 +109,7 @@ const MESSAGES = {
     totalTokens: '累计 token',
     uncachedInput: '未缓存输入',
     cacheReadLabel: '缓存读取',
+    cacheWriteLabel: '缓存写入',
     outputLabel: '输出',
     elapsedTitle: '耗时',
     totalElapsed: '总历时',
@@ -663,6 +665,27 @@ function buildModel(input) {
   }
 }
 
+/**
+ * Overlay the live occupancy from `focusedUsage` onto a fetched model.
+ *
+ * The breakdown is a snapshot taken when the RPC answered; the usage atom ticks
+ * through a turn, so the window figure can follow the conversation instead of
+ * waiting a turn behind it. Categories stay from the breakdown — only the
+ * used / percent / free trio is replaced, and only when a live value exists.
+ */
+function withLiveOccupancy(model, usage) {
+  if (!model) return model
+  const live = finiteNumber(usage?.context_used)
+  if (live === null || live <= 0) return model
+  const max = model.contextMax
+  return {
+    ...model,
+    contextUsed: live,
+    windowPercent: max !== null && max > 0 ? Math.min(100, Math.round((live / max) * 1000) / 10) : null,
+    freeTokens: max !== null ? Math.max(0, max - live) : null
+  }
+}
+
 function ContextPanel() {
   const t = usePluginI18n(ID)
   const usage = useValue(host.state.focusedUsage)
@@ -709,7 +732,7 @@ function ContextPanel() {
   }, [])
 
   const isCurrent = snapshot.sessionId === sessionId && snapshot.profile === profile
-  const shown = isCurrent ? snapshot.data : null
+  const shown = isCurrent ? withLiveOccupancy(snapshot.data, usage) : null
   const liveTotal = usageModel.cumulativeTotal
   const zeroedLiveTotal = liveTotal === 0 && shown?.cumulativeApprox === true
   const useLive = liveTotal !== null && !zeroedLiveTotal
@@ -789,6 +812,9 @@ function ContextPanel() {
                   : null,
                 cumulative.cacheRead !== null
                   ? statRow(t('cacheReadLabel'), `${formatCount(cumulative.cacheRead)} tok`, 'read')
+                  : null,
+                cumulative.cacheWrite !== null && cumulative.cacheWrite > 0
+                  ? statRow(t('cacheWriteLabel'), `${formatCount(cumulative.cacheWrite)} tok`, 'write')
                   : null,
                 statRow(t('outputLabel'), `${formatCount(cumulative.output)} tok`, 'out'),
                 cumulativeHint ? jsx('div', { key: 'hint', className: 'mt-0.5 text-[0.6875rem] text-(--ui-text-tertiary)', children: cumulativeHint }) : null,

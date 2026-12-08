@@ -368,6 +368,35 @@ const breakdown = {
   assert.equal(sandbox.historicalTotal(withRow, 505459), null, 'hidden when this run already covers it')
   assert.equal(sandbox.historicalTotal({ persistedInput: null }, 1), null, 'absent row hides the line')
 
+  // Live occupancy: the usage atom ticks through a turn, so its context_used
+  // wins over the breakdown snapshot. Categories keep coming from the breakdown.
+  const baseModel = {
+    contextUsed: 28568, contextMax: 1000000, windowPercent: 2.9, freeTokens: 971432,
+    categories: [{ id: 'conversation', label: 'c', tokens: 12293, share: 40 }], categoryTotal: 30930
+  }
+  const live = sandbox.withLiveOccupancy(baseModel, { context_used: 42000 })
+  assert.equal(live.contextUsed, 42000, 'live value replaces the snapshot')
+  assert.equal(live.windowPercent, 4.2, 'percent follows the live value')
+  assert.equal(live.freeTokens, 958000, 'free follows the live value')
+  assert.equal(live.categories, baseModel.categories, 'categories stay from the breakdown')
+  assert.equal(baseModel.contextUsed, 28568, 'the input model is not mutated')
+
+  // No live value (cold start, or a desktop that does not tick) keeps the snapshot.
+  assert.equal(sandbox.withLiveOccupancy(baseModel, null), baseModel)
+  assert.equal(sandbox.withLiveOccupancy(baseModel, { context_used: 0 }), baseModel)
+  assert.equal(sandbox.withLiveOccupancy(baseModel, { context_used: undefined }), baseModel)
+
+  // Cache write gets a row of its own when the provider reports one, so the
+  // input arc can be reconciled with the rows beside it.
+  const writeRow = sandbox.presentCumulative({
+    cumulativeParts: { uncached: 100, cacheRead: 300, cacheWrite: 50, output: 400 }
+  })
+  assert.equal(writeRow.cacheWrite, 50)
+  const noWrite = sandbox.presentCumulative({
+    cumulativeParts: { uncached: 100, cacheRead: 300, cacheWrite: 0, output: 400 }
+  })
+  assert.equal(noWrite.cacheWrite, 0, 'zero stays zero so the row can be withheld')
+
   // Compatibility floor. Older desktops lack some of the optional surface; the
   // pane is the product, so a missing API must degrade rather than throw out of
   // register() (which hides the pane entirely) or break the render.
