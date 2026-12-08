@@ -9,14 +9,17 @@ bundles ship in `desktop/plugin.js` and resolve against `display.language`.
 
 ## What it shows
 
-Four cards, in the order the numbers matter:
+Three cards, in the order the numbers matter:
 
 1. **Session total** — a two-arc donut: **input** (uncached input + cache replay
    + cache write) against **output**, with the centre showing the total the two
-   arcs add up to. Beside it, four figures from `session.stats`: cache hit rate,
-   uncached input, cache read and output. Every number on this card comes from
-   that one RPC, so the arcs and the legend cannot disagree. Cache write is folded
-   into the input arc rather than given its own slice.
+   arcs add up to. Beside it sit the rows those arcs are made of, all from
+   `session.stats`: cache hit rate, uncached input, cache read, output, and cache
+   write when the provider reports a non-zero one. Every number on this card comes
+   from that one RPC, so the arcs and the rows always reconcile — a row is shown
+   exactly when an arc contains it. A cache-write row therefore stays hidden on
+   providers that do not bill cache creation (DeepSeek, for one, reports cache
+   hits only).
    A second line shows the persisted session row (`input_tokens + output_tokens`)
    when it covers more than this run does, so a rebuilt agent cannot look like the
    session shrank. That row has no cache fields, so it can never supply the split.
@@ -25,11 +28,6 @@ Four cards, in the order the numbers matter:
    and the per-category composition.
 3. **Timing** — natural elapsed time, average latency, model calls, cache hit rate,
    compressions and throughput. Collapsed to one summary line by default.
-
-The item-count card was removed: only *conversation* has a countable row set, and
-the other categories expose tokens without counts, so the card was mostly "count
-not exposed". Removing it also removed the `session.history` read, which was the
-expensive call in every refresh.
 
 ### Estimates versus measurements
 
@@ -56,11 +54,17 @@ It does **not** write files, make external network requests, or access a databas
 ## Known limits
 
 - Category figures are Hermes estimates; they are not exact tokenizer counts.
+- Category counts are not shown. Only *conversation* has a countable row set and
+  the other categories expose tokens without counts; reading even that one count
+  meant `session.history`, the most expensive call in a refresh.
 - `session.stats` is the only read that exposes the cache counters as absolute
   numbers (`cache_read_tokens`, `cache_write_tokens`); `focusedUsage` reduces them
   to a percentage. Without stats (before the first turn builds an agent) the card
   falls back to `usage.input` / `usage.output` and shows no cache row.
 - The window figure follows `focusedUsage.context_used` while a turn is running, because that atom ticks and the breakdown only answers when polled. Once the live value is gone the figure falls back to `context_breakdown.context_used`. Both are reported used-token counts; the plugin never adds the two together, and the category bars always come from the breakdown.
+- When no occupancy is measured and no capacity is known — the moment after a
+  restart, before the first turn rebuilds the context — the window card collapses
+  to a single sentence instead of printing `0 / —` beside an empty ring.
 - A session absent from `active_list`, or without `started_at`, shows elapsed time as unavailable rather than inventing a start.
 - Before the agent has built its context, the breakdown may return no categories; the panel says so instead of drawing zeros.
 - Without a window size the occupancy bar is withheld entirely: any fill would
@@ -90,7 +94,8 @@ Copy `desktop/plugin.js` to:
 <HERMES_HOME>/desktop-plugins/hermes-context-insight/plugin.js
 ```
 
-The directory name must match the plugin id. Then enable **Context Insight** under Capabilities → Plugins. There is no build step.
+The repository also carries `plugin.yaml`, the manifest a catalog entry needs; the
+runtime loads only `desktop/plugin.js`. The directory name must match the plugin id. Then enable **Context Insight** under Capabilities → Plugins. There is no build step.
 
 ## License
 
